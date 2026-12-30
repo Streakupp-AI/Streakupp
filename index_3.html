@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StreakUpp</title>
+<meta name="theme-color" content="#04050a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="StreakUpp">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#04050a;--card:#0b1533;--fg:#f2f6ff;--mut:#aab8d8;--acc:#22e0ff;--blue:#3d8bff;--line:#2a4280;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px 120px;max-width:480px;margin:auto}
+h1{font-size:30px}h1 b{color:var(--acc)}h2{font-size:18px;margin-bottom:6px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-top:12px}
+.glow{border:1px solid var(--acc);box-shadow:0 0 22px rgba(34,224,255,.3)}
+.mut{color:var(--mut);font-size:14px}
+input,select,button,.btn{font:inherit;width:100%;min-height:48px;padding:11px;border-radius:14px;border:1px solid var(--line);background:#070d22;color:var(--fg);margin-top:8px}
+button,.btn{background:var(--acc);color:#04050a;border:0;font-weight:700;cursor:pointer}
+.sec{background:transparent;color:#b5d0ff;border:1px solid var(--blue)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}
+.btn:focus-within,button:focus-visible{outline:3px solid #fff}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tres div{background:var(--card);border-radius:16px;padding:10px 12px}.tres b{display:block;font-size:24px;color:var(--acc)}.tres span{font-size:13px;color:var(--mut)}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1b2a55}
+li:last-child{border:0}li span{flex:1}
+li button{width:auto;margin:0;min-height:44px;padding:4px 10px;background:none;color:var(--mut);font-weight:400}
+li img{width:64px;height:64px;object-fit:cover;border-radius:14px}
+.ring{display:block;margin:4px auto;width:170px}
+.days{display:flex;gap:6px;margin-top:10px}.days span{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 0;font-size:13px}
+.days .on{background:var(--acc);color:#04050a;border-color:var(--acc);font-weight:700}
+nav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:464px;margin:auto;display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:7px;z-index:1000}
+nav button{flex:1;margin:0;min-height:58px;padding:4px 0;border-radius:20px;background:none;color:#c3d0ee;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button.on{background:var(--acc);color:#04050a}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.me{font-weight:700;color:var(--acc)}
+[hidden]{display:none!important}
+a{color:var(--acc)}label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px}label.chk input{width:auto;min-height:0;margin:3px 0 0}
+#msg{position:sticky;top:8px;z-index:1001;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:10px;margin-top:8px}
+#map{height:250px;border-radius:16px;margin-top:10px;background:#081026;overflow:hidden;isolation:isolate}
+.leaflet-tile{filter:invert(1) hue-rotate(190deg) brightness(.9) contrast(.9)}
+#time{display:block;text-align:center;font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{width:auto;margin:0;min-height:44px;padding:0 14px;background:#070d22;color:#c3d0ee;border:1px solid var(--line)}
+.chips button.on{background:var(--blue);color:#04050a;border-color:var(--blue)}
+.figwrap{display:flex;gap:12px;align-items:center;margin-top:10px}.figwrap svg{width:160px;flex:none}.figwrap b{font-size:36px;color:var(--acc);display:block}
+.post{margin-top:14px}.post img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px;background:#081026;display:block}
+.post p{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:14px}.post button{min-height:44px}
+</style>
+</head>
+<body>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h1><svg width="44" height="44" viewBox="0 0 512 512" aria-hidden="true" style="vertical-align:-10px;margin-right:8px;border-radius:12px"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#22f0ff"/></linearGradient><radialGradient id="lb" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#132a63"/><stop offset="1" stop-color="#04050a"/></radialGradient></defs><rect width="512" height="512" fill="url(#lb)"/><path d="M270 62C290 150 408 190 408 312C408 398 340 456 256 456C172 456 104 398 104 312C104 252 134 212 170 182C172 222 190 246 214 254C200 170 226 108 270 62Z" fill="url(#lg)"/><path d="M196 350L256 290L316 350M256 296V410" fill="none" stroke="#04050a" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg>Streak<b>Upp</b></h1><select id="lang" aria-label="Idioma" style="width:auto;margin:0;min-height:44px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option></select></div>
+<p class="mut">Entrena, apunta y gana a tus amigos en constancia.</p>
+<p id="msg" role="status" hidden></p>
+<form class="card" id="auth" hidden><h2>Entra o crea tu cuenta</h2>
+  <input id="em" type="email" autocomplete="email" required placeholder="Correo">
+  <input id="pw" type="password" autocomplete="current-password" minlength="8" required placeholder="Contraseña (mínimo 8)">
+  <button id="in">Entrar</button>
+  <p class="mut" style="margin-top:16px">¿Primera vez? Rellena también esto:</p>
+  <input id="nn" maxlength="20" placeholder="Tu nombre en la liga">
+  <label class="chk"><input type="checkbox" id="ok"><span>Soy mayor de 18 años, he leído la <a href="privacidad.html">política de privacidad</a> y acepto que se guarden mis entrenamientos, comidas, medidas y las fotos que suba.</span></label>
+  <button type="button" class="sec" id="up">Crear cuenta</button></form>
+<div id="app" hidden>
+<section id="hoy">
+  <div class="card glow"><h2>Tus puntos esta semana</h2>
+    <svg class="ring" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="62" fill="none" stroke="#22335f" stroke-width="14"/><circle id="arc" cx="75" cy="75" r="62" fill="none" stroke="#22e0ff" stroke-width="14" stroke-linecap="round" transform="rotate(-90 75 75)"/><text id="pts" x="75" y="84" text-anchor="middle" fill="#f2f6ff" font-size="44" font-weight="800">0</text><text x="75" y="106" text-anchor="middle" fill="#aab8d8" font-size="12">de 105 posibles</text></svg>
+    <p class="mut" id="today"></p><div class="days" id="days"></div></div>
+  <div class="tres"><div><b id="sd">0</b><span>días activos</span></div><div><b id="sk">0</b><span>km</span></div><div><b id="sm">0</b><span>minutos</span></div></div>
+  <button id="go">Empezar actividad</button>
+  <div class="card"><h2>Cómo se puntúa</h2><p class="mut">10 puntos por cada día con actividad y 5 por cada día con 3 comidas o más apuntadas. Dos actividades el mismo día no suman extra. No se puntúa el peso ni comer menos.</p></div>
+</section>
+
+<section id="entreno" hidden>
+  <div class="card glow" id="live"><h2>Grabar con GPS</h2><p class="mut">Para running, caminar, bici o esquí. Deja la app abierta y la pantalla encendida.</p>
+    <select id="gt" aria-label="Deporte a grabar"><option>Running</option><option>Caminar</option><option>Ciclismo</option><option>Senderismo</option><option>Trail</option><option>Bici de montaña</option><option>Esquí</option><option>Snowboard</option></select>
+    <div id="map" hidden></div><strong id="time">00:00</strong>
+    <div class="tres"><div><b id="gk">0,00</b><span>km</span></div><div><b id="gp">–</b><span id="gpl">min/km</span></div><div><b id="gc">0</b><span>kcal aprox.</span></div></div>
+    <p class="mut" id="gs" role="status"></p>
+    <button id="start">Empezar</button>
+    <div class="two"><button id="pause" class="sec" hidden>Pausar</button><button id="stop" hidden>Terminar y guardar</button></div>
+    <button id="drop" class="sec" hidden>Descartar</button></div>
+  <form class="card" id="fw"><h2>Apuntar a mano</h2>
+    <select id="wt" aria-label="Deporte"><optgroup label="Fuerza y gimnasio"><option>Fuerza</option><option>Core</option><option>Gimnasio</option><option>Funcional / CrossFit</option><option>Calistenia</option><option>Yoga / Pilates</option></optgroup><optgroup label="A pie"><option>Running</option><option>Trail</option><option>Caminar</option><option>Senderismo</option></optgroup><optgroup label="Ruedas"><option>Ciclismo</option><option>Bici de montaña</option><option>Patinaje / Skate</option></optgroup><optgroup label="Nieve"><option>Esquí</option><option>Snowboard</option></optgroup><optgroup label="Agua"><option>Natación</option><option>Pesca</option><option>Surf / Paddle</option><option>Remo / Piragua</option></optgroup><optgroup label="Equipo y raqueta"><option>Fútbol</option><option>Baloncesto</option><option>Pádel</option><option>Tenis</option><option>Otro deporte de equipo</option></optgroup><optgroup label="Otros"><option>Escalada</option><option>Boxeo / Artes marciales</option><option>Baile</option><option>Otro</option></optgroup></select>
+    <input id="wm" type="number" inputmode="numeric" min="1" max="600" required placeholder="Minutos">
+    <input id="wk" type="number" inputmode="decimal" min="0" max="500" step="0.01" placeholder="Kilómetros (opcional)">
+    <input id="wn" maxlength="80" placeholder="Notas (ej. press banca 3x8, 2 truchas)">
+    <button>Guardar</button></form>
+  <div class="card"><h2>Tus deportes (30 días)</h2><ul id="dl"></ul></div>
+  <form class="card" id="fr"><h2>Mis récords</h2>
+    <input id="re" maxlength="40" required placeholder="Ejercicio (ej. press banca, 5 km)">
+    <input id="rv" maxlength="20" required placeholder="Marca (ej. 60 kg, 27:30)">
+    <button>Guardar récord</button><ul id="rl"></ul></form>
+  <div class="card"><h2>Historial</h2><ul id="wl"></ul></div>
+</section>
+
+<section id="comida" hidden>
+  <form class="card" id="fm"><h2>Apuntar comida de hoy</h2><p class="mut">Haz una foto si quieres. Solo la ves tú.</p>
+    <div class="two"><label class="btn">📷 Hacer foto<input type="file" id="f1" accept="image/*" capture="environment"></label><label class="btn sec">Galería<input type="file" id="f2" accept="image/*"></label></div>
+    <img id="prev" alt="Foto elegida" hidden style="width:100%;border-radius:16px;margin-top:8px;max-height:260px;object-fit:cover">
+    <select id="mt" aria-label="Momento"><option>Desayuno</option><option>Comida</option><option>Merienda</option><option>Cena</option><option>Snack</option></select>
+    <input id="md" maxlength="80" required placeholder="Qué has comido">
+    <input id="mk" type="number" inputmode="numeric" min="0" max="5000" placeholder="Calorías (opcional)">
+    <button id="mb">Guardar</button></form>
+  <div class="card"><h2>Diario de comidas</h2><p class="mut" id="tot"></p><ul id="ml"></ul></div>
+  <form class="card" id="fp"><h2>Plan de la semana</h2>
+    <select id="pd" aria-label="Día"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select>
+    <input id="pt" maxlength="120" placeholder="Menú previsto (vacío para borrar)">
+    <button>Guardar en el plan</button><ul id="pl"></ul></form>
+</section>
+
+<section id="medidas" hidden>
+  <form class="card" id="fz"><h2>Métricas corporales</h2><p class="mut">Privadas: no salen en la liga ni dan puntos.</p>
+    <select id="zz" hidden aria-label="Medida"><option>Abdomen</option><option>Cintura</option><option>Pecho</option><option>Cadera</option><option>Brazo</option><option>Muslo</option><option>Peso</option></select>
+    <div class="chips" id="chips"></div>
+    <div class="figwrap"><svg viewBox="20 0 160 400" role="img" aria-label="Silueta con la zona a medir marcada"><defs><linearGradient id="piel" x1="0" x2="1"><stop offset="0" stop-color="#16265a"/><stop offset=".5" stop-color="#3a55a0"/><stop offset="1" stop-color="#16265a"/></linearGradient></defs>
+<path d="M100 8 C111 8 117 17 117 30 C117 42 113 49 110 55 L110 66 C114 73 126 74 138 80 C149 85 152 96 152 108 C153 126 157 140 158 152 C161 170 166 188 168 204 C172 212 174 222 171 232 C169 240 163 240 161 232 L158 214 C152 196 147 176 145 162 C141 148 138 134 135 120 C133 138 128 156 127 172 C128 188 136 198 137 214 C139 240 132 266 128 286 C127 300 132 312 130 330 C128 348 122 366 119 380 C120 388 128 392 125 396 L109 396 C107 390 109 384 109 378 C108 362 106 340 108 322 C109 308 106 298 107 286 C106 262 103 236 100 216 C97 236 94 262 93 286 C94 298 91 308 92 322 C94 340 92 362 91 378 C91 384 93 390 91 396 L75 396 C72 392 80 388 81 380 C78 366 72 348 70 330 C68 312 73 300 72 286 C68 266 61 240 63 214 C64 198 72 188 73 172 C72 156 67 138 65 120 C62 134 59 148 55 162 C53 176 48 196 42 214 L39 232 C37 240 31 240 29 232 C26 222 28 212 32 204 C34 188 39 170 42 152 C43 140 47 126 48 108 C48 96 51 85 62 80 C74 74 86 73 90 66 L90 55 C87 49 83 42 83 30 C83 17 89 8 100 8Z" fill="url(#piel)" stroke="#6d8fe0" stroke-width="1.2"/><path d="M100 86V190 M66 104C74 120 92 120 99 108 M134 104C126 120 108 120 101 108 M88 140H99 M101 140H112 M89 156H99 M101 156H111 M90 172H99 M101 172H110 M74 190C84 204 94 210 100 214C106 210 116 204 126 190 M80 286q7 6 14 0 M106 286q7 6 14 0 M82 80q10 4 17 3 M118 80q-10 4-17 3" fill="none" stroke="#7d9ae0" stroke-width="1" stroke-linecap="round" opacity=".6"/>
+<g fill="none" stroke="var(--acc)" stroke-linecap="round"><path id="markb" stroke-width="2" stroke-dasharray="3 5"/><path id="mark" stroke-width="5"/></g></svg><div><b id="zl1">–</b><p class="mut" id="zs"></p><p class="mut" id="how" style="margin-top:10px"></p></div></div>
+    <input id="zv" type="number" inputmode="decimal" min="1" max="400" step="0.1" required>
+    <button>Registrar medida</button></form>
+  <div class="card"><h2 id="zt">Evolución</h2><svg id="chart" viewBox="0 0 300 100" style="width:100%;height:auto" role="img" aria-label="Gráfica de la medida"></svg><ul id="zl"></ul></div>
+</section>
+
+<section id="liga" hidden>
+  <div class="card glow"><h2>Liga de la semana</h2><select id="ls" aria-label="Liga"></select><p class="mut" id="code"></p><ul id="rank"></ul><button class="sec" id="rf">Actualizar</button></div>
+  <div class="card" id="snaps"><h2>Instantáneas</h2><p class="mut">Enseña a tu liga lo que estás haciendo ahora. Se ven durante 24 horas.</p>
+    <input id="st" maxlength="60" placeholder="Texto (ej. en el gym, km 5)">
+    <label class="btn">📸 Hacer instantánea<input type="file" id="sf" accept="image/*" capture="environment"></label>
+    <div id="feed"></div></div>
+  <form class="card" id="fc"><h2>Crear una liga</h2><input id="lc" maxlength="30" required placeholder="Nombre de la liga"><button>Crear</button></form>
+  <form class="card" id="fj"><h2>Unirme con un código</h2><input id="jc" maxlength="12" required placeholder="Código de invitación" autocapitalize="characters"><button>Unirme</button></form>
+  <form class="card" id="fn"><h2>Mi cuenta</h2><input id="nm" maxlength="20" required placeholder="Tu nombre"><button>Cambiar nombre</button>
+    <button type="button" class="sec" id="lv">Salir de la liga elegida</button><button type="button" class="sec" id="out">Cerrar sesión</button><button type="button" class="sec" id="del">Borrar mi cuenta y mis datos</button></form>
+</section>
+</div>
+<nav id="nav" hidden aria-label="Secciones"><button data-t="hoy" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button><button data-t="comida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Comidas</button><button data-t="entreno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Actividad</button><button data-t="medidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Métricas</button><button data-t="liga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg>Liga</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const D={"Entrena, apunta y gana a tus amigos en constancia.": ["Train, log it and beat your friends at consistency.", "Treina, regista e vence os teus amigos em constância.", "Entraîne-toi, note tout et bats tes amis en régularité.", "Trainiere, trag es ein und schlag deine Freunde in Beständigkeit."], "Entra o crea tu cuenta": ["Log in or create your account", "Entra ou cria a tua conta", "Connecte-toi ou crée ton compte", "Anmelden oder Konto erstellen"], "Correo": ["Email", "E-mail", "E-mail", "E-Mail"], "Contraseña (mínimo 8)": ["Password (at least 8)", "Palavra-passe (mínimo 8)", "Mot de passe (8 minimum)", "Passwort (mindestens 8)"], "Entrar": ["Log in", "Entrar", "Se connecter", "Anmelden"], "¿Primera vez? Rellena también esto:": ["First time? Fill this in too:", "Primeira vez? Preenche também isto:", "Première fois ? Remplis aussi ceci :", "Zum ersten Mal? Fülle auch das aus:"], "Tu nombre en la liga": ["Your league name", "O teu nome na liga", "Ton nom dans la ligue", "Dein Name in der Liga"], "Soy mayor de 18 años, he leído la": ["I am over 18, I have read the", "Tenho mais de 18 anos, li a", "J’ai plus de 18 ans, j’ai lu la", "Ich bin über 18, habe die"], "política de privacidad": ["privacy policy", "política de privacidade", "politique de confidentialité", "Datenschutzerklärung"], "y acepto que se guarden mis entrenamientos, comidas, medidas y las fotos que suba.": ["and I agree to my workouts, meals, measurements and uploaded photos being stored.", "e aceito que sejam guardados os meus treinos, refeições, medidas e as fotos que enviar.", "et j’accepte l’enregistrement de mes entraînements, repas, mesures et photos envoyées.", "gelesen und bin mit dem Speichern meiner Trainings, Mahlzeiten, Maße und Fotos einverstanden."], "Crear cuenta": ["Create account", "Criar conta", "Créer un compte", "Konto erstellen"], "Tus puntos esta semana": ["Your points this week", "Os teus pontos esta semana", "Tes points cette semaine", "Deine Punkte diese Woche"], "de 105 posibles": ["out of 105", "de 105 possíveis", "sur 105 possibles", "von 105 möglichen"], "días activos": ["active days", "dias ativos", "jours actifs", "aktive Tage"], "minutos": ["minutes", "minutos", "minutes", "Minuten"], "Empezar actividad": ["Start activity", "Começar atividade", "Commencer une activité", "Aktivität starten"], "Cómo se puntúa": ["How scoring works", "Como se pontua", "Comment marquer des points", "So gibt es Punkte"], "10 puntos por cada día con actividad y 5 por cada día con 3 comidas o más apuntadas. Dos actividades el mismo día no suman extra. No se puntúa el peso ni comer menos.": ["10 points for each day with an activity and 5 for each day with 3 or more meals logged. Two activities on the same day add nothing extra. Weight and eating less never score.", "10 pontos por cada dia com atividade e 5 por cada dia com 3 ou mais refeições registadas. Duas atividades no mesmo dia não somam extra. O peso e comer menos não pontuam.", "10 points par jour avec une activité et 5 par jour avec 3 repas ou plus notés. Deux activités le même jour ne comptent pas double. Le poids et manger moins ne rapportent rien.", "10 Punkte pro Tag mit Aktivität und 5 pro Tag mit 3 oder mehr eingetragenen Mahlzeiten. Zwei Aktivitäten am selben Tag bringen nichts extra. Gewicht und weniger essen zählen nicht."], "Grabar con GPS": ["Record with GPS", "Gravar com GPS", "Enregistrer avec le GPS", "Mit GPS aufzeichnen"], "Para running, caminar, bici o esquí. Deja la app abierta y la pantalla encendida.": ["For running, walking, cycling or skiing. Keep the app open and the screen on.", "Para corrida, caminhada, bicicleta ou esqui. Deixa a app aberta e o ecrã ligado.", "Pour la course, la marche, le vélo ou le ski. Garde l’app ouverte et l’écran allumé.", "Für Laufen, Gehen, Rad oder Ski. Lass die App offen und den Bildschirm an."], "Deporte a grabar": ["Sport to record", "Desporto a gravar", "Sport à enregistrer", "Sportart zum Aufzeichnen"], "Running": ["Running", "Corrida", "Course à pied", "Laufen"], "Caminar": ["Walking", "Caminhada", "Marche", "Gehen"], "Ciclismo": ["Cycling", "Ciclismo", "Cyclisme", "Radfahren"], "Senderismo": ["Hiking", "Caminhada na natureza", "Randonnée", "Wandern"], "Trail": ["Trail running", "Trail", "Trail", "Trailrunning"], "Bici de montaña": ["Mountain biking", "BTT", "VTT", "Mountainbike"], "Esquí": ["Skiing", "Esqui", "Ski", "Ski"], "Snowboard": ["Snowboarding", "Snowboard", "Snowboard", "Snowboard"], "Empezar": ["Start", "Começar", "Démarrer", "Start"], "Pausar": ["Pause", "Pausar", "Pause", "Pause"], "Continuar": ["Resume", "Continuar", "Reprendre", "Weiter"], "Terminar y guardar": ["Finish and save", "Terminar e guardar", "Terminer et enregistrer", "Beenden und speichern"], "Descartar": ["Discard", "Descartar", "Abandonner", "Verwerfen"], "Apuntar a mano": ["Add manually", "Registar à mão", "Ajouter à la main", "Manuell eintragen"], "Deporte": ["Sport", "Desporto", "Sport", "Sportart"], "Fuerza y gimnasio": ["Strength and gym", "Força e ginásio", "Force et salle", "Kraft und Fitnessstudio"], "Fuerza": ["Strength", "Força", "Musculation", "Krafttraining"], "Core": ["Core", "Core", "Gainage", "Rumpftraining"], "Gimnasio": ["Gym", "Ginásio", "Salle de sport", "Fitnessstudio"], "Funcional / CrossFit": ["Functional / CrossFit", "Funcional / CrossFit", "Fonctionnel / CrossFit", "Functional / CrossFit"], "Calistenia": ["Calisthenics", "Calistenia", "Callisthénie", "Calisthenics"], "Yoga / Pilates": ["Yoga / Pilates", "Ioga / Pilates", "Yoga / Pilates", "Yoga / Pilates"], "A pie": ["On foot", "A pé", "À pied", "Zu Fuß"], "Ruedas": ["On wheels", "Sobre rodas", "Sur roues", "Auf Rädern"], "Patinaje / Skate": ["Skating / Skateboard", "Patinagem / Skate", "Roller / Skate", "Skaten"], "Nieve": ["Snow", "Neve", "Neige", "Schnee"], "Agua": ["Water", "Água", "Eau", "Wasser"], "Natación": ["Swimming", "Natação", "Natation", "Schwimmen"], "Pesca": ["Fishing", "Pesca", "Pêche", "Angeln"], "Surf / Paddle": ["Surf / Paddle", "Surf / Paddle", "Surf / Paddle", "Surfen / SUP"], "Remo / Piragua": ["Rowing / Canoeing", "Remo / Canoagem", "Aviron / Canoë", "Rudern / Kanu"], "Equipo y raqueta": ["Team and racket", "Equipa e raquete", "Équipe et raquette", "Team und Schläger"], "Fútbol": ["Football", "Futebol", "Football", "Fußball"], "Baloncesto": ["Basketball", "Basquetebol", "Basket", "Basketball"], "Pádel": ["Padel", "Padel", "Padel", "Padel"], "Tenis": ["Tennis", "Ténis", "Tennis", "Tennis"], "Otro deporte de equipo": ["Other team sport", "Outro desporto de equipa", "Autre sport collectif", "Anderer Mannschaftssport"], "Otros": ["Others", "Outros", "Autres", "Sonstiges"], "Escalada": ["Climbing", "Escalada", "Escalade", "Klettern"], "Boxeo / Artes marciales": ["Boxing / Martial arts", "Boxe / Artes marciais", "Boxe / Arts martiaux", "Boxen / Kampfsport"], "Baile": ["Dancing", "Dança", "Danse", "Tanzen"], "Otro": ["Other", "Outro", "Autre", "Andere"], "Gimnasio/Otro": ["Gym/Other", "Ginásio/Outro", "Salle/Autre", "Studio/Andere"], "Correr": ["Running", "Correr", "Course", "Laufen"], "Bici": ["Bike", "Bicicleta", "Vélo", "Rad"], "Deporte de equipo": ["Team sport", "Desporto de equipa", "Sport collectif", "Mannschaftssport"], "Minutos": ["Minutes", "Minutos", "Minutes", "Minuten"], "Kilómetros (opcional)": ["Kilometres (optional)", "Quilómetros (opcional)", "Kilomètres (facultatif)", "Kilometer (optional)"], "Notas (ej. press banca 3x8, 2 truchas)": ["Notes (e.g. bench press 3x8, 2 trout)", "Notas (ex. supino 3x8, 2 trutas)", "Notes (ex. développé couché 3x8, 2 truites)", "Notizen (z. B. Bankdrücken 3x8, 2 Forellen)"], "Guardar": ["Save", "Guardar", "Enregistrer", "Speichern"], "Tus deportes (30 días)": ["Your sports (30 days)", "Os teus desportos (30 dias)", "Tes sports (30 jours)", "Deine Sportarten (30 Tage)"], "Mis récords": ["My records", "Os meus recordes", "Mes records", "Meine Rekorde"], "Ejercicio (ej. press banca, 5 km)": ["Exercise (e.g. bench press, 5 km)", "Exercício (ex. supino, 5 km)", "Exercice (ex. développé couché, 5 km)", "Übung (z. B. Bankdrücken, 5 km)"], "Marca (ej. 60 kg, 27:30)": ["Result (e.g. 60 kg, 27:30)", "Marca (ex. 60 kg, 27:30)", "Performance (ex. 60 kg, 27:30)", "Leistung (z. B. 60 kg, 27:30)"], "Guardar récord": ["Save record", "Guardar recorde", "Enregistrer le record", "Rekord speichern"], "Historial": ["History", "Histórico", "Historique", "Verlauf"], "Apuntar comida de hoy": ["Log today’s meal", "Registar refeição de hoje", "Noter un repas d’aujourd’hui", "Heutige Mahlzeit eintragen"], "Haz una foto si quieres. Solo la ves tú.": ["Take a photo if you like. Only you can see it.", "Tira uma foto se quiseres. Só tu a vês.", "Prends une photo si tu veux. Toi seul la vois.", "Mach ein Foto, wenn du magst. Nur du siehst es."], "📷 Hacer foto": ["📷 Take photo", "📷 Tirar foto", "📷 Prendre une photo", "📷 Foto machen"], "Galería": ["Gallery", "Galeria", "Galerie", "Galerie"], "Foto elegida": ["Selected photo", "Foto escolhida", "Photo choisie", "Ausgewähltes Foto"], "Momento": ["Meal", "Momento", "Moment", "Mahlzeit"], "Desayuno": ["Breakfast", "Pequeno-almoço", "Petit-déjeuner", "Frühstück"], "Comida": ["Lunch", "Almoço", "Déjeuner", "Mittagessen"], "Merienda": ["Afternoon snack", "Lanche", "Goûter", "Nachmittagssnack"], "Cena": ["Dinner", "Jantar", "Dîner", "Abendessen"], "Snack": ["Snack", "Snack", "En-cas", "Snack"], "Qué has comido": ["What did you eat", "O que comeste", "Qu’as-tu mangé", "Was hast du gegessen"], "Calorías (opcional)": ["Calories (optional)", "Calorias (opcional)", "Calories (facultatif)", "Kalorien (optional)"], "Diario de comidas": ["Food diary", "Diário alimentar", "Journal des repas", "Essenstagebuch"], "Plan de la semana": ["Weekly plan", "Plano da semana", "Menu de la semaine", "Wochenplan"], "Día": ["Day", "Dia", "Jour", "Tag"], "Lunes": ["Monday", "Segunda-feira", "Lundi", "Montag"], "Martes": ["Tuesday", "Terça-feira", "Mardi", "Dienstag"], "Miércoles": ["Wednesday", "Quarta-feira", "Mercredi", "Mittwoch"], "Jueves": ["Thursday", "Quinta-feira", "Jeudi", "Donnerstag"], "Viernes": ["Friday", "Sexta-feira", "Vendredi", "Freitag"], "Sábado": ["Saturday", "Sábado", "Samedi", "Samstag"], "Domingo": ["Sunday", "Domingo", "Dimanche", "Sonntag"], "Menú previsto (vacío para borrar)": ["Planned menu (empty to delete)", "Ementa prevista (vazio para apagar)", "Menu prévu (vide pour effacer)", "Geplantes Menü (leer zum Löschen)"], "Guardar en el plan": ["Save to plan", "Guardar no plano", "Ajouter au menu", "Im Plan speichern"], "Métricas corporales": ["Body metrics", "Métricas corporais", "Mesures corporelles", "Körpermaße"], "Privadas: no salen en la liga ni dan puntos.": ["Private: not shown in the league and worth no points.", "Privadas: não aparecem na liga nem dão pontos.", "Privées : absentes de la ligue et sans points.", "Privat: nicht in der Liga sichtbar und ohne Punkte."], "Medida": ["Measurement", "Medida", "Mesure", "Maß"], "Abdomen": ["Abdomen", "Abdómen", "Abdomen", "Bauch"], "Cintura": ["Waist", "Cintura", "Taille", "Taille"], "Pecho": ["Chest", "Peito", "Poitrine", "Brust"], "Cadera": ["Hips", "Anca", "Hanches", "Hüfte"], "Brazo": ["Arm", "Braço", "Bras", "Arm"], "Muslo": ["Thigh", "Coxa", "Cuisse", "Oberschenkel"], "Peso": ["Weight", "Peso", "Poids", "Gewicht"], "Silueta con la zona a medir marcada": ["Body outline with the measuring area highlighted", "Silhueta com a zona a medir assinalada", "Silhouette avec la zone à mesurer", "Körperumriss mit markierter Messstelle"], "Registrar medida": ["Save measurement", "Registar medida", "Enregistrer la mesure", "Maß speichern"], "Evolución": ["Progress", "Evolução", "Évolution", "Verlauf"], "Gráfica de la medida": ["Measurement chart", "Gráfico da medida", "Graphique de la mesure", "Diagramm des Maßes"], "Liga de la semana": ["This week’s league", "Liga da semana", "Ligue de la semaine", "Liga der Woche"], "Liga": ["League", "Liga", "Ligue", "Liga"], "Actualizar": ["Refresh", "Atualizar", "Actualiser", "Aktualisieren"], "Instantáneas": ["Snapshots", "Instantâneos", "Instantanés", "Schnappschüsse"], "Enseña a tu liga lo que estás haciendo ahora. Se ven durante 24 horas.": ["Show your league what you are doing right now. Visible for 24 hours.", "Mostra à tua liga o que estás a fazer agora. Visíveis durante 24 horas.", "Montre à ta ligue ce que tu fais maintenant. Visibles 24 heures.", "Zeig deiner Liga, was du gerade machst. 24 Stunden sichtbar."], "Texto (ej. en el gym, km 5)": ["Caption (e.g. at the gym, km 5)", "Texto (ex. no ginásio, km 5)", "Texte (ex. à la salle, km 5)", "Text (z. B. im Gym, km 5)"], "📸 Hacer instantánea": ["📸 Take snapshot", "📸 Tirar instantâneo", "📸 Prendre un instantané", "📸 Schnappschuss machen"], "Crear una liga": ["Create a league", "Criar uma liga", "Créer une ligue", "Liga gründen"], "Nombre de la liga": ["League name", "Nome da liga", "Nom de la ligue", "Name der Liga"], "Crear": ["Create", "Criar", "Créer", "Erstellen"], "Unirme con un código": ["Join with a code", "Entrar com um código", "Rejoindre avec un code", "Mit Code beitreten"], "Código de invitación": ["Invite code", "Código de convite", "Code d’invitation", "Einladungscode"], "Unirme": ["Join", "Entrar", "Rejoindre", "Beitreten"], "Mi cuenta": ["My account", "A minha conta", "Mon compte", "Mein Konto"], "Tu nombre": ["Your name", "O teu nome", "Ton nom", "Dein Name"], "Cambiar nombre": ["Change name", "Mudar nome", "Changer de nom", "Namen ändern"], "Salir de la liga elegida": ["Leave the selected league", "Sair da liga escolhida", "Quitter la ligue choisie", "Gewählte Liga verlassen"], "Cerrar sesión": ["Log out", "Terminar sessão", "Se déconnecter", "Abmelden"], "Borrar mi cuenta y mis datos": ["Delete my account and data", "Apagar a minha conta e dados", "Supprimer mon compte et mes données", "Mein Konto und Daten löschen"], "Secciones": ["Sections", "Secções", "Sections", "Bereiche"], "Inicio": ["Home", "Início", "Accueil", "Start"], "Actividad": ["Activity", "Atividade", "Activité", "Aktivität"], "Métricas": ["Metrics", "Métricas", "Mesures", "Maße"], "Idioma": ["Language", "Idioma", "Langue", "Sprache"], "Aún no hay nada.": ["Nothing here yet.", "Ainda não há nada.", "Rien pour l’instant.", "Noch nichts da."], "Borrar": ["Delete", "Apagar", "Supprimer", "Löschen"], "Sin conexión: los cambios se quedan en este móvil.": ["Offline: changes stay on this phone.", "Sem ligação: as alterações ficam neste telemóvel.", "Hors ligne : les changements restent sur ce téléphone.", "Offline: Änderungen bleiben auf diesem Handy."], "Cinta horizontal a la altura del ombligo, sin apretar.": ["Tape level with your navel, without squeezing.", "Fita na horizontal à altura do umbigo, sem apertar.", "Ruban à hauteur du nombril, sans serrer.", "Maßband auf Höhe des Nabels, ohne zu ziehen."], "En la parte más estrecha del tronco, entre costillas y cadera.": ["At the narrowest part of the torso, between ribs and hips.", "Na parte mais estreita do tronco, entre as costelas e a anca.", "À l’endroit le plus étroit du tronc, entre côtes et hanches.", "An der schmalsten Stelle zwischen Rippen und Hüfte."], "Alrededor de la parte más ancha del pecho.": ["Around the widest part of the chest.", "À volta da parte mais larga do peito.", "Autour de la partie la plus large de la poitrine.", "Um die breiteste Stelle der Brust."], "En la parte más ancha de los glúteos.": ["At the widest part of the buttocks.", "Na parte mais larga dos glúteos.", "Au plus large des fessiers.", "An der breitesten Stelle des Gesäßes."], "En la parte más gruesa del brazo, relajado.": ["At the thickest part of the relaxed arm.", "Na parte mais grossa do braço, relaxado.", "Au plus épais du bras, relâché.", "An der dicksten Stelle des entspannten Arms."], "En la parte más gruesa del muslo.": ["At the thickest part of the thigh.", "Na parte mais grossa da coxa.", "Au plus épais de la cuisse.", "An der dicksten Stelle des Oberschenkels."], "Pésate en condiciones parecidas, por ejemplo al levantarte.": ["Weigh yourself in similar conditions, for example on waking.", "Pesa-te em condições semelhantes, por exemplo ao acordar.", "Pèse-toi dans des conditions similaires, par exemple au réveil.", "Wiege dich unter ähnlichen Bedingungen, z. B. nach dem Aufstehen."], "{0} en {1}": ["{0} in {1}", "{0} em {1}", "{0} en {1}", "{0} in {1}"], "Evolución: {0}": ["Progress: {0}", "Evolução: {0}", "Évolution : {0}", "Verlauf: {0}"], "{0} desde el primer registro": ["{0} since the first entry", "{0} desde o primeiro registo", "{0} depuis la première mesure", "{0} seit dem ersten Eintrag"], "Primer registro guardado.": ["First entry saved.", "Primeiro registo guardado.", "Première mesure enregistrée.", "Erster Eintrag gespeichert."], "Registra tu primera medida.": ["Save your first measurement.", "Regista a tua primeira medida.", "Enregistre ta première mesure.", "Speichere dein erstes Maß."], "Calorías apuntadas hoy: {0}": ["Calories logged today: {0}", "Calorias registadas hoje: {0}", "Calories notées aujourd’hui : {0}", "Heute eingetragene Kalorien: {0}"], "Hoy: actividad hecha": ["Today: activity done", "Hoje: atividade feita", "Aujourd’hui : activité faite", "Heute: Aktivität erledigt"], "Hoy: sin actividad todavía": ["Today: no activity yet", "Hoje: ainda sem atividade", "Aujourd’hui : pas encore d’activité", "Heute: noch keine Aktivität"], "1 comida apuntada": ["1 meal logged", "1 refeição registada", "1 repas noté", "1 Mahlzeit eingetragen"], "{0} comidas apuntadas": ["{0} meals logged", "{0} refeições registadas", "{0} repas notés", "{0} Mahlzeiten eingetragen"], "1 vez": ["1 time", "1 vez", "1 fois", "1-mal"], "{0} veces": ["{0} times", "{0} vezes", "{0} fois", "{0}-mal"], "Código para invitar: {0}": ["Invite code: {0}", "Código para convidar: {0}", "Code d’invitation : {0}", "Einladungscode: {0}"], "Todavía no estás en ninguna liga. Crea una o únete con un código.": ["You are not in a league yet. Create one or join with a code.", "Ainda não estás em nenhuma liga. Cria uma ou entra com um código.", "Tu n’es dans aucune ligue. Crées-en une ou rejoins-en une avec un code.", "Du bist noch in keiner Liga. Gründe eine oder tritt mit einem Code bei."], "No se pudo cargar la liga.": ["Could not load the league.", "Não foi possível carregar a liga.", "Impossible de charger la ligue.", "Die Liga konnte nicht geladen werden."], "No se pudieron cargar tus ligas.": ["Could not load your leagues.", "Não foi possível carregar as tuas ligas.", "Impossible de charger tes ligues.", "Deine Ligen konnten nicht geladen werden."], "No se pudieron cargar tus datos. Revisa la conexión y recarga.": ["Could not load your data. Check your connection and reload.", "Não foi possível carregar os teus dados. Verifica a ligação e recarrega.", "Impossible de charger tes données. Vérifie la connexion et recharge.", "Deine Daten konnten nicht geladen werden. Prüfe die Verbindung und lade neu."], "Pon tu nombre y marca la casilla para crear la cuenta.": ["Enter your name and tick the box to create the account.", "Escreve o teu nome e marca a caixa para criar a conta.", "Mets ton nom et coche la case pour créer le compte.", "Gib deinen Namen ein und setze das Häkchen."], "Un momento…": ["One moment…", "Um momento…", "Un instant…", "Einen Moment…"], "No se pudo crear la cuenta: {0}": ["Could not create the account: {0}", "Não foi possível criar a conta: {0}", "Impossible de créer le compte : {0}", "Konto konnte nicht erstellt werden: {0}"], "Correo o contraseña incorrectos, o no hay conexión.": ["Wrong email or password, or no connection.", "E-mail ou palavra-passe incorretos, ou sem ligação.", "E-mail ou mot de passe incorrect, ou pas de connexion.", "E-Mail oder Passwort falsch, oder keine Verbindung."], "Falta desactivar \"Confirm email\" en Supabase.": ["\"Confirm email\" still needs to be turned off in Supabase.", "Falta desativar \"Confirm email\" no Supabase.", "Il reste à désactiver « Confirm email » dans Supabase.", "\"Confirm email\" muss in Supabase noch deaktiviert werden."], "No se pudo crear la liga.": ["Could not create the league.", "Não foi possível criar a liga.", "Impossible de créer la ligue.", "Liga konnte nicht erstellt werden."], "Liga creada. Comparte el código {0}": ["League created. Share the code {0}", "Liga criada. Partilha o código {0}", "Ligue créée. Partage le code {0}", "Liga erstellt. Teile den Code {0}"], "Ese código no es válido.": ["That code is not valid.", "Esse código não é válido.", "Ce code n’est pas valide.", "Dieser Code ist ungültig."], "Ya estás dentro.": ["You are in.", "Já estás dentro.", "C’est bon, tu y es.", "Du bist dabei."], "¿Salir de la liga {0}? Se borrarán tus instantáneas en ella.": ["Leave the league {0}? Your snapshots in it will be deleted.", "Sair da liga {0}? Os teus instantâneos nela serão apagados.", "Quitter la ligue {0} ? Tes instantanés y seront supprimés.", "Liga {0} verlassen? Deine Schnappschüsse darin werden gelöscht."], "No se pudieron borrar tus fotos. Inténtalo de nuevo.": ["Could not delete your photos. Try again.", "Não foi possível apagar as tuas fotos. Tenta de novo.", "Impossible de supprimer tes photos. Réessaie.", "Deine Fotos konnten nicht gelöscht werden. Versuch es erneut."], "No se pudo salir.": ["Could not leave.", "Não foi possível sair.", "Impossible de quitter.", "Verlassen nicht möglich."], "No se pudo cambiar.": ["Could not change it.", "Não foi possível mudar.", "Impossible de changer.", "Ändern nicht möglich."], "Nombre guardado.": ["Name saved.", "Nome guardado.", "Nom enregistré.", "Name gespeichert."], "Hay cambios sin subir y se perderán. ¿Cerrar sesión?": ["Some changes are not uploaded and will be lost. Log out?", "Há alterações por enviar que se vão perder. Terminar sessão?", "Des changements non envoyés seront perdus. Se déconnecter ?", "Nicht hochgeladene Änderungen gehen verloren. Abmelden?"], "Se borrarán tu cuenta y todos tus datos. No se puede deshacer. ¿Seguro?": ["Your account and all your data will be deleted. This cannot be undone. Sure?", "A tua conta e todos os dados serão apagados. Não se pode desfazer. Tens a certeza?", "Ton compte et toutes tes données seront supprimés. Action irréversible. Sûr ?", "Dein Konto und alle Daten werden gelöscht. Das lässt sich nicht rückgängig machen. Sicher?"], "No se pudo borrar la cuenta.": ["Could not delete the account.", "Não foi possível apagar a conta.", "Impossible de supprimer le compte.", "Konto konnte nicht gelöscht werden."], "No se pudo leer esa imagen.": ["Could not read that image.", "Não foi possível ler essa imagem.", "Impossible de lire cette image.", "Das Bild konnte nicht gelesen werden."], "No se pudo subir la foto. Revisa la conexión y vuelve a pulsar Guardar.": ["Could not upload the photo. Check your connection and tap Save again.", "Não foi possível enviar a foto. Verifica a ligação e toca em Guardar.", "Envoi de la photo impossible. Vérifie la connexion et appuie sur Enregistrer.", "Foto konnte nicht hochgeladen werden. Prüfe die Verbindung und tippe erneut auf Speichern."], "Foto de {0}": ["Photo of {0}", "Foto de {0}", "Photo de {0}", "Foto von {0}"], "Las instantáneas aún no están activadas.": ["Snapshots are not enabled yet.", "Os instantâneos ainda não estão ativados.", "Les instantanés ne sont pas encore activés.", "Schnappschüsse sind noch nicht aktiviert."], "Nadie ha subido nada hoy. ¡Estrénalo!": ["Nobody has posted today. Be the first!", "Ninguém publicou nada hoje. Sê o primeiro!", "Personne n’a rien publié aujourd’hui. Lance-toi !", "Heute hat noch niemand etwas gepostet. Mach den Anfang!"], "Instantánea de {0}": ["Snapshot by {0}", "Instantâneo de {0}", "Instantané de {0}", "Schnappschuss von {0}"], "Borrar foto": ["Delete photo", "Apagar foto", "Supprimer la photo", "Foto löschen"], "¿Borrar esta foto?": ["Delete this photo?", "Apagar esta foto?", "Supprimer cette photo ?", "Dieses Foto löschen?"], "No se pudo borrar.": ["Could not delete.", "Não foi possível apagar.", "Suppression impossible.", "Löschen nicht möglich."], "Denunciar": ["Report", "Denunciar", "Signaler", "Melden"], "Denuncia de foto {0}": ["Photo report {0}", "Denúncia de foto {0}", "Signalement de photo {0}", "Fotomeldung {0}"], "La verán los miembros de \"{0}\" durante 24 horas. No subas fotos de otras personas sin su permiso. ¿Compartir?": ["Members of \"{0}\" will see it for 24 hours. Do not post photos of others without permission. Share?", "Os membros de \"{0}\" vão vê-la durante 24 horas. Não publiques fotos de outras pessoas sem autorização. Partilhar?", "Les membres de « {0} » la verront 24 heures. Ne publie pas de photos d’autrui sans accord. Partager ?", "Mitglieder von \"{0}\" sehen es 24 Stunden lang. Poste keine Fotos anderer ohne Erlaubnis. Teilen?"], "Subiendo…": ["Uploading…", "A enviar…", "Envoi…", "Wird hochgeladen…"], "No se pudo compartir la foto.": ["Could not share the photo.", "Não foi possível partilhar a foto.", "Impossible de partager la photo.", "Foto konnte nicht geteilt werden."], "Señal GPS débil, esperando…": ["Weak GPS signal, waiting…", "Sinal GPS fraco, a aguardar…", "Signal GPS faible, patiente…", "Schwaches GPS-Signal, bitte warten…"], "Grabando. No cierres la app.": ["Recording. Do not close the app.", "A gravar. Não feches a app.", "Enregistrement. Ne ferme pas l’app.", "Aufzeichnung läuft. App nicht schließen."], "Sin permiso de ubicación. Actívalo en los ajustes del móvil. El tiempo sigue contando.": ["No location permission. Enable it in your phone settings. The timer keeps running.", "Sem permissão de localização. Ativa-a nas definições. O tempo continua a contar.", "Localisation non autorisée. Active-la dans les réglages. Le chrono continue.", "Keine Standortfreigabe. Aktiviere sie in den Einstellungen. Die Zeit läuft weiter."], "No llega la señal GPS.": ["No GPS signal.", "Sem sinal GPS.", "Pas de signal GPS.", "Kein GPS-Signal."], "Buscando señal GPS…": ["Searching for GPS signal…", "A procurar sinal GPS…", "Recherche du signal GPS…", "GPS-Signal wird gesucht…"], "Tienes una actividad en pausa.": ["You have a paused activity.", "Tens uma atividade em pausa.", "Tu as une activité en pause.", "Du hast eine pausierte Aktivität."], "En pausa.": ["Paused.", "Em pausa.", "En pause.", "Pausiert."], "Este dispositivo no permite usar el GPS.": ["This device cannot use GPS.", "Este dispositivo não permite usar o GPS.", "Cet appareil ne permet pas d’utiliser le GPS.", "Dieses Gerät kann kein GPS nutzen."], "La actividad dura menos de un minuto. Sigue un poco o descártala.": ["The activity is under a minute long. Keep going or discard it.", "A atividade tem menos de um minuto. Continua ou descarta-a.", "L’activité dure moins d’une minute. Continue ou abandonne-la.", "Die Aktivität ist kürzer als eine Minute. Mach weiter oder verwirf sie."], "Actividad guardada.": ["Activity saved.", "Atividade guardada.", "Activité enregistrée.", "Aktivität gespeichert."], "¿Descartar esta actividad?": ["Discard this activity?", "Descartar esta atividade?", "Abandonner cette activité ?", "Diese Aktivität verwerfen?"], "kcal aprox.": ["approx. kcal", "kcal aprox.", "kcal env.", "ca. kcal"], "Comidas": ["Food", "Refeições", "Repas", "Essen"]};
+const LANGS=['es','en','pt','fr','de'],LOC={es:'es-ES',en:'en-GB',pt:'pt-PT',fr:'fr-FR',de:'de-DE'},DIAS={es:'LMXJVSD',en:'MTWTFSS',pt:'STQQSSD',fr:'LMMJVSD',de:'MDMDFSS'};
+let LANG=(navigator.language||'es').slice(0,2);try{LANG=localStorage.getItem('su_lang')||LANG}catch(e){}if(!LANGS.includes(LANG))LANG='es';
+const T=(k,...a)=>{let t=LANG!=='es'&&D[k]?D[k][LANGS.indexOf(LANG)-1]:k;a.forEach((v,i)=>t=t.split('{'+i+'}').join(v));return t};
+
+const db=window.supabase.createClient('https://owngqsobufqzscvqvnaf.supabase.co','sb_publishable_m3EjC3wZRlisllX6AMUAUw_HQy5ggde');
+const vacio=()=>({w:[],m:[],p:{},z:[],r:[]});
+let S=vacio(),uid=null,pend=false,timer,ligas=[];
+const aviso=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+const local=()=>{try{localStorage.setItem('su_'+uid,JSON.stringify({S,pend}))}catch(e){}};
+const save=()=>{pend=true;local();clearTimeout(timer);timer=setTimeout(sync,600)};
+let cola=Promise.resolve();
+const sync=()=>cola=cola.then(subir).catch(()=>aviso(T('Sin conexión: los cambios se quedan en este móvil.')));
+async function subir(){
+  if(!uid||!pend)return;
+  const antes=JSON.stringify(S),desde=new Date();desde.setDate(desde.getDate()-13);
+  const filas=[];
+  for(const d=desde;key(d)<=key(new Date());d.setDate(d.getDate()+1)){const k=key(d);
+    filas.push({user_id:uid,dia:k,entreno:S.w.some(x=>x.d===k),comidas:S.m.filter(x=>x.d===k).length>=3})}
+  const a=await db.from('datos').upsert({user_id:uid,contenido:S});
+  const b=await db.from('dias').upsert(filas,{onConflict:'user_id,dia'});
+  if(a.error||b.error)throw a.error||b.error;
+  if(JSON.stringify(S)===antes){pend=false;local();aviso('');clasif()}
+}
+addEventListener('online',sync);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const week=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return [...Array(7)].map(()=>{const k=key(d);d.setDate(d.getDate()+1);return k})};
+const el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+function list(id,arr,text){
+  const u=$(id);u.replaceChildren();
+  if(!arr.length){u.append(el('li',T('Aún no hay nada.'),'mut'));return}
+  [...arr].reverse().slice(0,30).forEach(x=>{
+    const li=el('li',''),b=el('button',T('Borrar'));b.type='button';
+    b.onclick=()=>{arr.splice(arr.indexOf(x),1);save();draw()};
+    li.append(el('span',text(x)),b);u.append(li)});
+}
+const band=(x1,x2,y)=>['M'+x1+' '+y+'Q'+(x1+x2)/2+' '+(y+9)+' '+x2+' '+y,'M'+x1+' '+y+'Q'+(x1+x2)/2+' '+(y-9)+' '+x2+' '+y];
+const Z={Abdomen:[band(72,128,172),'Cinta horizontal a la altura del ombligo, sin apretar.'],
+  Cintura:[band(73,127,150),'En la parte más estrecha del tronco, entre costillas y cadera.'],
+  Pecho:[band(64,136,112),'Alrededor de la parte más ancha del pecho.'],
+  Cadera:[band(64,136,204),'En la parte más ancha de los glúteos.'],
+  Brazo:[band(137,158,128),'En la parte más gruesa del brazo, relajado.'],
+  Muslo:[band(101,138,236),'En la parte más gruesa del muslo.'],
+  Peso:[['',''],'Pésate en condiciones parecidas, por ejemplo al levantarte.']};
+const coma=t=>LANG==='en'?t:t.replace('.',',');
+const n1=v=>coma(String(Math.round(v*10)/10));
+function medidas(){
+  const z=$('zz').value,u=z==='Peso'?'kg':'cm',a=S.z.filter(x=>x.z===z);
+  $('mark').setAttribute('d',Z[z][0][0]);$('markb').setAttribute('d',Z[z][0][1]);[...$('chips').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===z);b.setAttribute('aria-pressed',b.dataset.v===z)});$('zl1').textContent=a.length?n1(a[a.length-1].v)+' '+u:'–';$('how').textContent=T(Z[z][1]);
+  $('zv').placeholder=T('{0} en {1}',T(z),u);$('zt').textContent=T('Evolución: {0}',LANG==='de'?T(z):T(z).toLowerCase());
+  if(a.length){const l=a[a.length-1].v,df=l-a[0].v;
+    $('zs').textContent=a.length>1?T('{0} desde el primer registro',(df>0?'+':'')+n1(df)+' '+u):T('Primer registro guardado.')}
+  else $('zs').textContent=T('Registra tu primera medida.');
+  const c=$('chart');c.replaceChildren();
+  if(a.length>1){
+    const v=a.map(x=>x.v),mn=Math.min(...v),mx=Math.max(...v);
+    const pts=v.map((y,i)=>[8+i*284/(v.length-1),mx===mn?50:90-(y-mn)*80/(mx-mn)]);
+    const add=(t,at)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in at)e.setAttribute(k,at[k]);c.append(e)};
+    add('polyline',{points:pts.join(' '),fill:'none',stroke:'var(--acc)','stroke-width':2.5});
+    pts.forEach(q=>add('circle',{cx:q[0],cy:q[1],r:3.5,fill:'var(--acc)'}));
+  }
+  list('zl',S.z,x=>fecha(x.d)+' · '+T(x.z)+': '+n1(x.v)+' '+(x.z==='Peso'?'kg':'cm'));
+}
+const fecha=k=>k.slice(8)+(LANG==='de'?'.':'/')+k.slice(5,7)+(LANG==='de'?'.':'');
+function draw(){
+  let pts=0;const days=$('days');days.replaceChildren();
+  week().forEach((k,i)=>{
+    const t=S.w.some(x=>x.d===k),c=S.m.filter(x=>x.d===k).length>=3;
+    pts+=(t?10:0)+(c?5:0);
+    days.append(el('span',DIAS[LANG][i],t||c?'on':''));
+  });
+  $('pts').textContent=pts;$('arc').setAttribute('stroke-dasharray',(pts/105*389.6)+' 390');$('arc').style.display=pts?'':'none';
+  const hoy=key(new Date()),wk=week();
+  const km=S.w.filter(x=>wk.includes(x.d)).reduce((a,x)=>a+(x.km||0),0);
+  const kc=S.m.filter(x=>x.d===hoy).reduce((a,x)=>a+(x.kcal||0),0);
+  const sem=S.w.filter(x=>wk.includes(x.d));
+  $('sd').textContent=new Set(sem.map(x=>x.d)).size;$('sk').textContent=n1(km);$('sm').textContent=sem.reduce((a,x)=>a+(x.min||0),0);
+  $('tot').textContent=kc?T('Calorías apuntadas hoy: {0}',kc):'';
+  deportes();
+  const nc=S.m.filter(x=>x.d===hoy).length;$('today').textContent=T(S.w.some(x=>x.d===hoy)?'Hoy: actividad hecha':'Hoy: sin actividad todavía')+' · '+(nc===1?T('1 comida apuntada'):T('{0} comidas apuntadas',nc));
+  list('wl',S.w,x=>fecha(x.d)+' · '+T(x.t)+' · '+x.min+' min'+(x.km?' · '+n1(x.km)+' km':'')+(x.n?' · '+x.n.replace('kcal aprox.',T('kcal aprox.')):''));
+  comidas();
+  const pl=$('pl');pl.replaceChildren();
+  [...$('pd').options].forEach(o=>{if(S.p[o.value])pl.append(el('li',T(o.value)+': '+S.p[o.value]))});
+  medidas();
+  list('rl',S.r,x=>fecha(x.d)+' · '+x.e+': '+x.v);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)});
+const on=(id,fn)=>$(id).onsubmit=e=>{e.preventDefault();fn();save();draw()};
+on('fw',()=>{S.w.push({d:key(new Date()),t:$('wt').value,min:+$('wm').value,n:$('wn').value.trim(),km:+$('wk').value||0});$('fw').reset()});
+on('fp',()=>{S.p[$('pd').value]=$('pt').value.trim();$('pt').value=''});
+on('fz',()=>{S.z.push({d:key(new Date()),z:$('zz').value,v:+$('zv').value});$('zv').value=''});
+$('zz').onchange=medidas;
+on('fr',()=>{const e=$('re').value.trim(),v=$('rv').value.trim();if(e&&v){S.r.push({d:key(new Date()),e,v});$('fr').reset()}});
+$('zz').onchange=medidas;
+
+async function clasif(){
+  const u=$('rank'),id=$('ls').value;u.replaceChildren();
+  const l=ligas.find(x=>x.id===id);
+  $('code').textContent=l?T('Código para invitar: {0}',l.codigo):T('Todavía no estás en ninguna liga. Crea una o únete con un código.');
+  $('ls').hidden=$('lv').hidden=$('rf').hidden=!l;
+  $('snaps').hidden=!l;if(!l){$('feed').replaceChildren();return}
+  feed();
+  const {data,error}=await db.rpc('clasificacion',{p_liga:id,p_lunes:week()[0]});
+  if(error)return aviso(T('No se pudo cargar la liga.'));
+  u.replaceChildren(...data.map((p,i)=>{const li=el('li','',p.soy_yo?'me':'');li.append(el('span',(i+1)+'. '+p.nombre),el('span',p.puntos+' pts'));return li}));
+}
+async function cargarLigas(codigo){
+  const {data,error}=await db.from('ligas').select('id,nombre,codigo');
+  if(error)return aviso(T('No se pudieron cargar tus ligas.'));
+  const antes=$('ls').value;ligas=data;
+  $('ls').replaceChildren(...data.map(l=>new Option(l.nombre,l.id)));
+  const pick=data.find(l=>l.codigo===codigo)||data.find(l=>l.id===antes);if(pick)$('ls').value=pick.id;
+  await clasif();
+}
+const ver=dentro=>{$('auth').hidden=dentro;$('app').hidden=$('nav').hidden=!dentro};
+async function entrar(user){
+  uid=user.id;let c=null;
+  try{c=JSON.parse(localStorage.getItem('su_'+uid))}catch(e){}
+  if(c&&c.pend){S=Object.assign(vacio(),c.S);pend=true}
+  else{
+    const {data,error}=await db.from('datos').select('contenido').maybeSingle();
+    if(error){uid=null;ver(false);return aviso(T('No se pudieron cargar tus datos. Revisa la conexión y recarga.'))}
+    S=Object.assign(vacio(),data&&data.contenido);pend=false;local();
+  }
+  let p=(await db.from('perfiles').select('nombre').maybeSingle()).data;
+  if(!p){p={nombre:(user.user_metadata.nombre||'Sin nombre').slice(0,20)};await db.from('perfiles').upsert({id:uid,nombre:p.nombre})}
+  $('nm').value=p.nombre;ver(true);draw();await sync();await cargarLigas();limpiar();reanudar();
+}
+const salir=async()=>{try{localStorage.removeItem('su_gps_'+uid)}catch(e){}try{localStorage.removeItem('su_'+uid)}catch(e){}await db.auth.signOut();location.reload()};
+
+async function acceso(alta){
+  if(!$('auth').reportValidity())return;
+  const email=$('em').value.trim(),password=$('pw').value;
+  if(alta&&(!$('nn').value.trim()||!$('ok').checked))return aviso(T('Pon tu nombre y marca la casilla para crear la cuenta.'));
+  aviso(T('Un momento…'));
+  const {data,error}=alta?await db.auth.signUp({email,password,options:{data:{nombre:$('nn').value.trim()}}}):await db.auth.signInWithPassword({email,password});
+  if(error)return aviso(alta?T('No se pudo crear la cuenta: {0}',error.message):T('Correo o contraseña incorrectos, o no hay conexión.'));
+  if(!data.session)return aviso(T('Falta desactivar "Confirm email" en Supabase.'));
+  aviso('');$('pw').value='';await entrar(data.user);
+}
+$('auth').onsubmit=e=>{e.preventDefault();acceso(false)};
+$('up').onclick=()=>acceso(true);
+$('ls').onchange=clasif;
+$('rf').onclick=async()=>{aviso('');await sync();await clasif()};
+$('fc').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.rpc('crear_liga',{p_nombre:$('lc').value.trim()});if(error)return aviso(T('No se pudo crear la liga.'));$('fc').reset();aviso(T('Liga creada. Comparte el código {0}',data));await cargarLigas(data)};
+$('fj').onsubmit=async e=>{e.preventDefault();const c=$('jc').value.trim().toUpperCase();const {error}=await db.rpc('unirse_liga',{p_codigo:c});if(error)return aviso(T('Ese código no es válido.'));$('fj').reset();aviso(T('Ya estás dentro.'));await cargarLigas(c)};
+$('lv').onclick=async()=>{if(!$('ls').value||!confirm(T('¿Salir de la liga {0}? Se borrarán tus instantáneas en ella.',$('ls').selectedOptions[0].text)))return;if(!await borrarMias($('ls').value))return aviso(T('No se pudieron borrar tus fotos. Inténtalo de nuevo.'));const {error}=await db.from('miembros').delete().eq('liga_id',$('ls').value).eq('user_id',uid);if(error)return aviso(T('No se pudo salir.'));await cargarLigas()};
+$('fn').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('perfiles').upsert({id:uid,nombre:$('nm').value.trim()});aviso(T(error?'No se pudo cambiar.':'Nombre guardado.'));clasif()};
+$('out').onclick=async()=>{await sync();if(pend&&!confirm(T('Hay cambios sin subir y se perderán. ¿Cerrar sesión?')))return;salir()};
+$('del').onclick=async()=>{if(!confirm(T('Se borrarán tu cuenta y todos tus datos. No se puede deshacer. ¿Seguro?')))return;if(!await borrarMias()||!await borrarComidas())return aviso(T('No se pudieron borrar tus fotos. Inténtalo de nuevo.'));const {error}=await db.rpc('borrar_mi_cuenta');if(error)return aviso(T('No se pudo borrar la cuenta.'));salir()};
+
+
+function deportes(){
+  const d=new Date();d.setDate(d.getDate()-29);const desde=key(d),t={};
+  S.w.filter(x=>x.d>=desde).forEach(x=>{const o=t[x.t]||(t[x.t]={n:0,min:0,km:0});o.n++;o.min+=x.min||0;o.km+=x.km||0});
+  const f=Object.entries(t).sort((a,b)=>b[1].min-a[1].min);
+  $('dl').replaceChildren(...(f.length?f.map(([k,o])=>{const li=el('li','');li.append(el('span',T(k)),el('span',(o.n>1?T('{0} veces',o.n):T('1 vez'))+' · '+o.min+' min'+(o.km?' · '+n1(o.km)+' km':''),'mut'));li.lastChild.style.textAlign='right';return li}):[el('li',T('Aún no hay nada.'),'mut')]));
+}
+$('chips').replaceChildren(...[...$('zz').options].map(o=>{const b=el('button',T(o.value));b.type='button';b.dataset.v=o.value;b.onclick=()=>{$('zz').value=o.value;medidas()};return b}));
+$('go').onclick=()=>document.querySelector('nav [data-t=entreno]').click();
+
+// Fotos
+const fotos=()=>db.storage.from('fotos');
+async function reducir(file){
+  const img=new Image(),url=URL.createObjectURL(file);img.src=url;
+  try{await img.decode()}finally{URL.revokeObjectURL(url)}
+  const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.72));
+}
+const nombre=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+let foto=null;
+for(const id of ['f1','f2'])$(id).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{foto=await reducir(f);$('prev').src=URL.createObjectURL(foto);$('prev').hidden=false}catch(x){aviso(T('No se pudo leer esa imagen.'))}};
+$('fm').onsubmit=async e=>{e.preventDefault();const txt=$('md').value.trim();if(!txt)return;
+  const m={d:key(new Date()),t:$('mt').value,txt,kcal:+$('mk').value||0};
+  if(foto){$('mb').disabled=true;const r='comidas/'+uid+'/'+nombre();
+    const {error}=await fotos().upload(r,foto,{contentType:'image/jpeg'});$('mb').disabled=false;
+    if(error)return aviso(T('No se pudo subir la foto. Revisa la conexión y vuelve a pulsar Guardar.'));m.foto=r}
+  S.m.push(m);foto=null;$('prev').hidden=true;$('fm').reset();aviso('');save();draw()};
+const urls={};
+async function firmar(rutas){
+  const f=rutas.filter(r=>!urls[r]||urls[r].hasta<Date.now());
+  if(f.length){const {data}=await fotos().createSignedUrls(f,3600);(data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]={u:x.signedUrl,hasta:Date.now()+3000000}})}
+}
+async function comidas(){
+  const u=$('ml'),a=[...S.m].reverse().slice(0,30);
+  const pinta=()=>{u.replaceChildren(...(a.length?a.map(x=>{const li=el('li','');
+    if(x.foto&&urls[x.foto]){const i=el('img','');i.src=urls[x.foto].u;i.alt=T('Foto de {0}',x.txt);li.append(i)}
+    const b=el('button',T('Borrar'));b.type='button';b.onclick=async()=>{if(x.foto)await fotos().remove([x.foto]);S.m.splice(S.m.indexOf(x),1);save();draw()};
+    li.append(el('span',fecha(x.d)+' · '+T(x.t)+': '+x.txt+(x.kcal?' · '+x.kcal+' kcal':'')),b);return li}):[el('li',T('Aún no hay nada.'),'mut')]))};
+  pinta();const r=a.filter(x=>x.foto).map(x=>x.foto);if(r.length){await firmar(r);pinta()}
+}
+async function borrarComidas(){
+  for(;;){const {data,error}=await fotos().list('comidas/'+uid,{limit:100});if(error)return false;if(!data.length)return true;
+    const r=await fotos().remove(data.map(f=>'comidas/'+uid+'/'+f.name));if(r.error||!r.data.length)return false}
+}
+async function borrarFotos(filas){
+  if(!filas.length)return true;
+  const a=await fotos().remove(filas.map(f=>f.ruta));if(a.error)return false;
+  const b=await db.from('fotos').delete().in('id',filas.map(f=>f.id));return !b.error;
+}
+async function borrarMias(liga){
+  let q=db.from('fotos').select('id,ruta').eq('user_id',uid);if(liga)q=q.eq('liga_id',liga);
+  const {data,error}=await q;if(error)return ['PGRST205','42P01'].includes(error.code);return borrarFotos(data);
+}
+async function limpiar(){
+  const {data}=await db.from('fotos').select('id,ruta').eq('user_id',uid).lt('creada',new Date(Date.now()-864e5).toISOString());
+  if(data)borrarFotos(data);
+}
+async function feed(){
+  const id=$('ls').value,{data,error}=await db.rpc('fotos_liga',{p_liga:id});
+  if(id!==$('ls').value)return;
+  if(error)return $('feed').replaceChildren(el('p',T('Las instantáneas aún no están activadas.'),'mut'));
+  if(!data.length)return $('feed').replaceChildren(el('p',T('Nadie ha subido nada hoy. ¡Estrénalo!'),'mut'));
+  await firmar(data.map(f=>f.ruta));
+  $('feed').replaceChildren(...data.map(f=>{const d=el('div','','post'),i=el('img',''),p=el('p','');
+    i.src=urls[f.ruta]?urls[f.ruta].u:'';i.alt=T('Instantánea de {0}',f.nombre);i.loading='lazy';
+    const h=new Date(f.creada).toLocaleTimeString(LOC[LANG],{hour:'2-digit',minute:'2-digit'});
+    p.append(el('span',f.nombre+' · '+h+(f.texto?' · '+f.texto:'')));d.append(i,p);
+    if(f.puedo_borrar){const b=el('button',T('Borrar foto'),'sec');b.type='button';b.onclick=async()=>{if(confirm(T('¿Borrar esta foto?'))){if(!await borrarFotos([f]))aviso(T('No se pudo borrar.'));feed()}};d.append(b)}
+    if(!f.mia){const a=el('a',T('Denunciar'));a.href='mailto:streakupp@gmail.com?subject='+encodeURIComponent(T('Denuncia de foto {0}',f.id));d.append(a)}
+    return d}));
+}
+$('sf').onchange=async e=>{const f=e.target.files[0];e.target.value='';const liga=$('ls').value;if(!f||!liga)return;
+  if(!confirm(T('La verán los miembros de "{0}" durante 24 horas. No subas fotos de otras personas sin su permiso. ¿Compartir?',$('ls').selectedOptions[0].text)))return;
+  aviso(T('Subiendo…'));
+  try{const blob=await reducir(f),ruta='liga/'+liga+'/'+uid+'/'+nombre();
+    const a=await fotos().upload(ruta,blob,{contentType:'image/jpeg'});if(a.error)throw a.error;
+    const b=await db.from('fotos').insert({liga_id:liga,ruta,texto:$('st').value.trim()});if(b.error){await fotos().remove([ruta]);throw b.error}
+    $('st').value='';aviso('');await feed()}catch(x){aviso(T('No se pudo compartir la foto.'))}};
+
+// GPS
+const gs=k=>{$('gs').dataset.k=k;$('gs').textContent=k?T(k):''};
+let G=null,watch=null,tick=null,lock=null,map=null,linea=null,punto=null;
+const MET={Running:9.8,Caminar:3.5,Ciclismo:7.5,Senderismo:6,Trail:10,'Bici de montaña':8.5,'Esquí':7,Snowboard:5.5};
+const ms=()=>G?G.acum+(G.desde?Date.now()-G.desde:0):0;
+const guardaG=()=>{try{G?localStorage.setItem('su_gps_'+uid,JSON.stringify(G)):localStorage.removeItem('su_gps_'+uid)}catch(e){}};
+const metros=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+const kcal=()=>{const p=S.z.filter(x=>x.z==='Peso').pop();return Math.round(MET[G?G.t:$('gt').value]*(p?p.v:70)*ms()/36e5)};
+const reloj=t=>{const s=Math.floor(t/1000),h=Math.floor(s/3600),p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60)};
+function pintaG(){
+  const km=G?G.m/1000:0,bici=/Ciclismo|Bici|Esquí|Snow/.test(G?G.t:$('gt').value);
+  $('time').textContent=reloj(ms());$('gk').textContent=coma(km.toFixed(2));$('gc').textContent=G?kcal():0;
+  $('gpl').textContent=bici?'km/h':'min/km';
+  $('gp').textContent=km<.05?'–':bici?n1(km/(ms()/36e5)):reloj(ms()/km);
+  $('start').hidden=!!G;$('pause').hidden=$('stop').hidden=$('drop').hidden=!G;$('gt').disabled=!!G;
+  if(G)$('pause').textContent=T(G.desde?'Pausar':'Continuar');
+}
+function mapa(p){
+  if(!window.L||!p)return;$('map').hidden=false;
+  if(!map){map=L.map('map').setView(p,16);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    linea=L.polyline([],{color:'#22e0ff',weight:6}).addTo(map);punto=L.circleMarker(p,{radius:8,color:'#fff',fillColor:'#22e0ff',fillOpacity:1}).addTo(map)}
+  map.invalidateSize();linea.setLatLngs(G?G.tramos:[]);punto.setLatLng(p);map.setView(p);
+}
+function posicion(pos){
+  if(!G||!G.desde)return;
+  const c=pos.coords,p=[+c.latitude.toFixed(6),+c.longitude.toFixed(6)];
+  if(c.accuracy>40){gs('Señal GPS débil, esperando…');return}
+  gs('Grabando. No cierres la app.');
+  const tr=G.tramos[G.tramos.length-1],u=tr[tr.length-1];
+  if(!u)tr.push(p);else{const d=metros(u,p);if(d<5)return;if(d<300)G.m+=d;tr.push(p)}
+  mapa(p);guardaG();pintaG();
+}
+async function andar(){
+  G.desde=Date.now();G.tramos.push([]);
+  watch=navigator.geolocation.watchPosition(posicion,e=>{gs(e.code===1?'Sin permiso de ubicación. Actívalo en los ajustes del móvil. El tiempo sigue contando.':'No llega la señal GPS.')},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  tick=setInterval(pintaG,1000);guardaG();pintaG();gs('Buscando señal GPS…');
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+}
+function parar(){
+  if(G&&G.desde){G.acum=ms();G.desde=0}
+  if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;clearInterval(tick);
+  if(lock)lock.release().catch(()=>{});lock=null;guardaG();pintaG();
+}
+function fin(){parar();G=null;guardaG();pintaG();if(map){map.remove();map=null}$('map').hidden=true;gs('')}
+function reanudar(){
+  try{G=JSON.parse(localStorage.getItem('su_gps_'+uid))}catch(e){G=null}
+  if(G){G.desde=0;$('gt').value=G.t;gs('Tienes una actividad en pausa.')}pintaG();
+}
+$('start').onclick=()=>{if(!navigator.geolocation)return aviso(T('Este dispositivo no permite usar el GPS.'));G={t:$('gt').value,acum:0,desde:0,m:0,tramos:[],d:key(new Date())};andar()};
+$('pause').onclick=()=>{if(G.desde){parar();gs('En pausa.')}else andar()};
+$('stop').onclick=()=>{const min=Math.round(ms()/60000);
+  if(min<1)return aviso(T('La actividad dura menos de un minuto. Sigue un poco o descártala.'));
+  S.w.push({d:G.d,t:G.t,min:Math.min(min,600),n:'GPS · '+kcal()+' kcal aprox.',km:Math.round(G.m/10)/100});fin();save();draw();aviso(T('Actividad guardada.'))};
+$('drop').onclick=()=>{if(confirm(T('¿Descartar esta actividad?')))fin()};
+$('gt').onchange=pintaG;
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&G&&G.desde){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}});
+
+
+// Idioma: textos fijos de la pantalla
+document.querySelectorAll('option:not([value])').forEach(o=>o.value=o.textContent);
+const fijos=[],W=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(W.nextNode()){const n=W.currentNode,o=n.data,k=o.trim();if(D[k]&&!n.parentElement.closest('script,#lang'))fijos.push(()=>n.data=o.replace(k,()=>T(k)))}
+for(const at of ['placeholder','aria-label','alt','label'])document.querySelectorAll('['+at+']').forEach(e=>{const k=e.getAttribute(at);if(D[k])fijos.push(()=>e.setAttribute(at,T(k)))});
+function idioma(){
+  document.documentElement.lang=LANG;$('lang').value=LANG;fijos.forEach(f=>f());aviso('');
+  document.querySelector('a[href^="privacidad"]').href='privacidad.html#'+LANG;
+  if(uid){draw();clasif();pintaG();gs($('gs').dataset.k||'')}
+}
+$('lang').onchange=()=>{LANG=$('lang').value;try{localStorage.setItem('su_lang',LANG)}catch(e){}idioma()};
+idioma();
+
+db.auth.getSession().then(({data})=>data.session?entrar(data.session.user):ver(false));
+</script>
+</body>
+</html>
