@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StreakUpp</title>
+<meta name="theme-color" content="#c2410c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="StreakUpp">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--fg:#17171a;--mut:#66666e;--acc:#c2410c;--line:#e2e0da}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1d1d21;--fg:#f2f2f4;--mut:#a0a0aa;--acc:#fb7a3c;--line:#303036}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:16px 16px 90px;max-width:480px;margin:auto}
+h1{font-size:28px}h2{font-size:17px;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.mut{color:var(--mut);font-size:14px}
+input,select,button{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);margin-top:8px}
+button{background:var(--acc);color:#fff;border:0;font-weight:600;cursor:pointer}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+li button{width:auto;margin:0;padding:4px 10px;background:none;color:var(--mut)}
+.big{font-size:52px;font-weight:800;color:var(--acc)}
+.days{display:flex;gap:6px;margin-top:10px}.days span{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 0;font-size:13px}
+.days .on{background:var(--acc);color:#fff;border-color:var(--acc)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+nav button{font-size:14px;padding:11px 0;background:none;color:var(--mut);margin:0}nav button.on{color:var(--acc)}
+.me{font-weight:700;color:var(--acc)}
+[hidden]{display:none!important}
+a{color:var(--acc)}label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px}label.chk input{width:auto;margin:3px 0 0}
+.sec{background:none;color:var(--acc);border:1px solid var(--line)}
+#msg{position:sticky;top:8px;z-index:2;background:var(--card);border:2px solid var(--acc);border-radius:10px;padding:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>StreakUpp</h1>
+<p class="mut">Entrena, apunta y gana a tus amigos en constancia.</p>
+
+<p id="msg" role="status" hidden></p>
+<form class="card" id="auth" hidden><h2>Entra o crea tu cuenta</h2>
+  <input id="em" type="email" autocomplete="email" required placeholder="Correo">
+  <input id="pw" type="password" autocomplete="current-password" minlength="8" required placeholder="Contraseña (mínimo 8)">
+  <button id="in">Entrar</button>
+  <p class="mut" style="margin-top:16px">¿Primera vez? Rellena también esto:</p>
+  <input id="nn" maxlength="20" placeholder="Tu nombre en la liga">
+  <label class="chk"><input type="checkbox" id="ok"><span>Soy mayor de 18 años, he leído la <a href="privacidad.html">política de privacidad</a> y acepto que se guarden los datos de entrenamiento, comidas y medidas que apunte.</span></label>
+  <button type="button" class="sec" id="up">Crear cuenta</button></form>
+<div id="app" hidden>
+<section id="hoy">
+  <div class="card"><h2>Tus puntos esta semana</h2><div class="big" id="pts">0</div>
+  <p class="mut" id="today"></p><p class="mut" id="tot"></p><div class="days" id="days"></div></div>
+  <div class="card"><h2>Cómo se puntúa</h2><p class="mut">10 puntos por cada día con entrenamiento y 5 por cada día con 3 comidas o más apuntadas. Entrenar dos veces el mismo día no suma extra. No se puntúa el peso ni comer menos.</p></div>
+</section>
+
+<section id="entreno" hidden>
+  <form class="card" id="fw"><h2>Apuntar entrenamiento de hoy</h2>
+    <select id="wt" aria-label="Tipo"><option>Gimnasio</option><option>Correr</option><option>Bici</option><option>Natación</option><option>Deporte de equipo</option><option>Caminar</option><option>Otro</option></select>
+    <input id="wm" type="number" inputmode="numeric" min="1" max="600" required placeholder="Minutos">
+    <input id="wk" type="number" inputmode="decimal" min="0" max="500" step="0.01" placeholder="Kilómetros (opcional)">
+    <input id="wn" maxlength="80" placeholder="Notas (ej. press banca 3x8 40 kg)">
+    <button>Guardar</button></form>
+  <form class="card" id="fr"><h2>Mis récords</h2>
+    <input id="re" maxlength="40" required placeholder="Ejercicio (ej. press banca, 5 km)">
+    <input id="rv" maxlength="20" required placeholder="Marca (ej. 60 kg, 27:30)">
+    <button>Guardar récord</button><ul id="rl"></ul></form>
+  <div class="card"><h2>Historial</h2><ul id="wl"></ul></div>
+</section>
+
+<section id="comida" hidden>
+  <form class="card" id="fm"><h2>Apuntar comida de hoy</h2>
+    <select id="mt" aria-label="Momento"><option>Desayuno</option><option>Comida</option><option>Merienda</option><option>Cena</option><option>Snack</option></select>
+    <input id="md" maxlength="80" required placeholder="Qué has comido">
+    <input id="mk" type="number" inputmode="numeric" min="0" max="5000" placeholder="Calorías (opcional)">
+    <button>Guardar</button></form>
+  <div class="card"><h2>Diario de comidas</h2><ul id="ml"></ul></div>
+  <form class="card" id="fp"><h2>Plan de la semana</h2>
+    <select id="pd" aria-label="Día"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select>
+    <input id="pt" maxlength="120" placeholder="Menú previsto (vacío para borrar)">
+    <button>Guardar en el plan</button><ul id="pl"></ul></form>
+</section>
+
+<section id="medidas" hidden>
+  <form class="card" id="fz"><h2>Mis medidas</h2><p class="mut">Privadas: no salen en la liga ni dan puntos.</p>
+    <select id="zz" aria-label="Medida"><option>Abdomen</option><option>Cintura</option><option>Pecho</option><option>Cadera</option><option>Brazo</option><option>Muslo</option><option>Peso</option></select>
+    <svg id="fig" viewBox="0 0 120 220" style="display:block;height:220px;margin:12px auto 4px" aria-hidden="true">
+      <g fill="none" stroke="var(--mut)" stroke-width="2" stroke-linejoin="round"><circle cx="60" cy="22" r="14"/><path d="M50 40H70L88 48L100 108L91 110L78 66L76 100L81 122L76 208H65L60 136L55 208H44L39 122L44 100L42 66L29 110L20 108L32 48Z"/></g>
+      <path id="mark" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+    <p class="mut" id="how"></p>
+    <input id="zv" type="number" inputmode="decimal" min="1" max="400" step="0.1" required>
+    <button>Registrar medida</button></form>
+  <div class="card"><h2 id="zt">Evolución</h2><p id="zs" class="mut"></p><svg id="chart" viewBox="0 0 300 100" style="width:100%;height:auto" role="img" aria-label="Gráfica de la medida"></svg><ul id="zl"></ul></div>
+</section>
+
+<section id="liga" hidden>
+  <div class="card"><h2>Liga de la semana</h2><select id="ls" aria-label="Liga"></select><p class="mut" id="code"></p><ul id="rank"></ul><button class="sec" id="rf">Actualizar</button><button class="sec" id="lv">Salir de esta liga</button></div>
+  <form class="card" id="fc"><h2>Crear una liga</h2><input id="lc" maxlength="30" required placeholder="Nombre de la liga"><button>Crear</button></form>
+  <form class="card" id="fj"><h2>Unirme con un código</h2><input id="jc" maxlength="12" required placeholder="Código de invitación" autocapitalize="characters"><button>Unirme</button></form>
+  <form class="card" id="fn"><h2>Mi cuenta</h2><input id="nm" maxlength="20" required placeholder="Tu nombre"><button>Cambiar nombre</button>
+    <button type="button" class="sec" id="out">Cerrar sesión</button><button type="button" class="sec" id="del">Borrar mi cuenta y mis datos</button></form>
+</section>
+</div>
+
+<nav id="nav" hidden>
+  <button data-t="hoy" class="on">Hoy</button><button data-t="entreno">Entreno</button><button data-t="comida">Comida</button><button data-t="medidas">Medidas</button><button data-t="liga">Liga</button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=i=>document.getElementById(i);
+const db=window.supabase.createClient('https://owngqsobufqzscvqvnaf.supabase.co','sb_publishable_m3EjC3wZRlisllX6AMUAUw_HQy5ggde');
+const vacio=()=>({w:[],m:[],p:{},z:[],r:[]});
+let S=vacio(),uid=null,pend=false,timer,ligas=[];
+const aviso=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+const local=()=>{try{localStorage.setItem('su_'+uid,JSON.stringify({S,pend}))}catch(e){}};
+const save=()=>{pend=true;local();clearTimeout(timer);timer=setTimeout(sync,600)};
+let cola=Promise.resolve();
+const sync=()=>cola=cola.then(subir).catch(()=>aviso('Sin conexión: los cambios se quedan en este móvil.'));
+async function subir(){
+  if(!uid||!pend)return;
+  const antes=JSON.stringify(S),desde=new Date();desde.setDate(desde.getDate()-13);
+  const filas=[];
+  for(const d=desde;key(d)<=key(new Date());d.setDate(d.getDate()+1)){const k=key(d);
+    filas.push({user_id:uid,dia:k,entreno:S.w.some(x=>x.d===k),comidas:S.m.filter(x=>x.d===k).length>=3})}
+  const a=await db.from('datos').upsert({user_id:uid,contenido:S});
+  const b=await db.from('dias').upsert(filas,{onConflict:'user_id,dia'});
+  if(a.error||b.error)throw a.error||b.error;
+  if(JSON.stringify(S)===antes){pend=false;local();aviso('');clasif()}
+}
+addEventListener('online',sync);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const week=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return [...Array(7)].map(()=>{const k=key(d);d.setDate(d.getDate()+1);return k})};
+const el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+function list(id,arr,text){
+  const u=$(id);u.replaceChildren();
+  if(!arr.length){u.append(el('li','Aún no hay nada.','mut'));return}
+  [...arr].reverse().slice(0,30).forEach(x=>{
+    const li=el('li',''),b=el('button','Borrar');b.type='button';
+    b.onclick=()=>{arr.splice(arr.indexOf(x),1);save();draw()};
+    li.append(el('span',text(x)),b);u.append(li)});
+}
+const Z={Abdomen:['M45 98H75','Cinta horizontal a la altura del ombligo, sin apretar.'],
+  Cintura:['M45 85H75','En la parte más estrecha del tronco, entre costillas y cadera.'],
+  Pecho:['M43 62H77','Alrededor de la parte más ancha del pecho.'],
+  Cadera:['M41 118H79','En la parte más ancha de los glúteos.'],
+  Brazo:['M28 72L40 76','En la parte más gruesa del brazo, relajado.'],
+  Muslo:['M43 142H57','En la parte más gruesa del muslo.'],
+  Peso:['','Pésate en condiciones parecidas, por ejemplo al levantarte.']};
+const n1=v=>String(Math.round(v*10)/10).replace('.',',');
+function medidas(){
+  const z=$('zz').value,u=z==='Peso'?'kg':'cm',a=S.z.filter(x=>x.z===z);
+  $('mark').setAttribute('d',Z[z][0]);$('how').textContent=Z[z][1];
+  $('zv').placeholder=z+' en '+u;$('zt').textContent='Evolución: '+z.toLowerCase();
+  if(a.length){const l=a[a.length-1].v,df=l-a[0].v;
+    $('zs').textContent='Última: '+n1(l)+' '+u+(a.length>1?' · Cambio desde la primera: '+(df>0?'+':'')+n1(df)+' '+u:'')}
+  else $('zs').textContent='Registra tu primera medida.';
+  const c=$('chart');c.replaceChildren();
+  if(a.length>1){
+    const v=a.map(x=>x.v),mn=Math.min(...v),mx=Math.max(...v);
+    const pts=v.map((y,i)=>[8+i*284/(v.length-1),mx===mn?50:90-(y-mn)*80/(mx-mn)]);
+    const add=(t,at)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in at)e.setAttribute(k,at[k]);c.append(e)};
+    add('polyline',{points:pts.join(' '),fill:'none',stroke:'var(--acc)','stroke-width':2.5});
+    pts.forEach(q=>add('circle',{cx:q[0],cy:q[1],r:3.5,fill:'var(--acc)'}));
+  }
+  list('zl',S.z,x=>fecha(x.d)+' · '+x.z+': '+n1(x.v)+' '+(x.z==='Peso'?'kg':'cm'));
+}
+const fecha=k=>k.slice(8)+'/'+k.slice(5,7);
+function draw(){
+  let pts=0;const days=$('days');days.replaceChildren();
+  week().forEach((k,i)=>{
+    const t=S.w.some(x=>x.d===k),c=S.m.filter(x=>x.d===k).length>=3;
+    pts+=(t?10:0)+(c?5:0);
+    days.append(el('span','LMXJVSD'[i],t||c?'on':''));
+  });
+  $('pts').textContent=pts;
+  const hoy=key(new Date()),wk=week();
+  const km=S.w.filter(x=>wk.includes(x.d)).reduce((a,x)=>a+(x.km||0),0);
+  const kc=S.m.filter(x=>x.d===hoy).reduce((a,x)=>a+(x.kcal||0),0);
+  $('tot').textContent='Km esta semana: '+Math.round(km*100)/100+' · Calorías apuntadas hoy: '+kc;
+  $('today').textContent='Hoy: '+(S.w.some(x=>x.d===hoy)?'entreno hecho':'sin entreno todavía')+' · '+S.m.filter(x=>x.d===hoy).length+' comidas apuntadas';
+  list('wl',S.w,x=>fecha(x.d)+' · '+x.t+' · '+x.min+' min'+(x.km?' · '+x.km+' km':'')+(x.n?' · '+x.n:''));
+  list('ml',S.m,x=>fecha(x.d)+' · '+x.t+': '+x.txt+(x.kcal?' · '+x.kcal+' kcal':''));
+  const pl=$('pl');pl.replaceChildren();
+  [...$('pd').options].forEach(o=>{if(S.p[o.value])pl.append(el('li',o.value+': '+S.p[o.value]))});
+  medidas();
+  list('rl',S.r,x=>fecha(x.d)+' · '+x.e+': '+x.v);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.t);scrollTo(0,0)});
+const on=(id,fn)=>$(id).onsubmit=e=>{e.preventDefault();fn();save();draw()};
+on('fw',()=>{S.w.push({d:key(new Date()),t:$('wt').value,min:+$('wm').value,n:$('wn').value.trim(),km:+$('wk').value||0});$('fw').reset()});
+on('fm',()=>{const txt=$('md').value.trim();if(txt){S.m.push({d:key(new Date()),t:$('mt').value,txt,kcal:+$('mk').value||0});$('fm').reset()}});
+on('fp',()=>{S.p[$('pd').value]=$('pt').value.trim();$('pt').value=''});
+on('fz',()=>{S.z.push({d:key(new Date()),z:$('zz').value,v:+$('zv').value});$('zv').value=''});
+$('zz').onchange=medidas;
+on('fr',()=>{const e=$('re').value.trim(),v=$('rv').value.trim();if(e&&v){S.r.push({d:key(new Date()),e,v});$('fr').reset()}});
+$('zz').onchange=medidas;
+
+async function clasif(){
+  const u=$('rank'),id=$('ls').value;u.replaceChildren();
+  const l=ligas.find(x=>x.id===id);
+  $('code').textContent=l?'Código para invitar: '+l.codigo:'Todavía no estás en ninguna liga. Crea una o únete con un código.';
+  $('ls').hidden=$('lv').hidden=$('rf').hidden=!l;
+  if(!l)return;
+  const {data,error}=await db.rpc('clasificacion',{p_liga:id,p_lunes:week()[0]});
+  if(error)return aviso('No se pudo cargar la liga.');
+  u.replaceChildren(...data.map((p,i)=>{const li=el('li','',p.soy_yo?'me':'');li.append(el('span',(i+1)+'. '+p.nombre),el('span',p.puntos+' pts'));return li}));
+}
+async function cargarLigas(codigo){
+  const {data,error}=await db.from('ligas').select('id,nombre,codigo');
+  if(error)return aviso('No se pudieron cargar tus ligas.');
+  const antes=$('ls').value;ligas=data;
+  $('ls').replaceChildren(...data.map(l=>new Option(l.nombre,l.id)));
+  const pick=data.find(l=>l.codigo===codigo)||data.find(l=>l.id===antes);if(pick)$('ls').value=pick.id;
+  await clasif();
+}
+const ver=dentro=>{$('auth').hidden=dentro;$('app').hidden=$('nav').hidden=!dentro};
+async function entrar(user){
+  uid=user.id;let c=null;
+  try{c=JSON.parse(localStorage.getItem('su_'+uid))}catch(e){}
+  if(c&&c.pend){S=Object.assign(vacio(),c.S);pend=true}
+  else{
+    const {data,error}=await db.from('datos').select('contenido').maybeSingle();
+    if(error){uid=null;ver(false);return aviso('No se pudieron cargar tus datos. Revisa la conexión y recarga.')}
+    S=Object.assign(vacio(),data&&data.contenido);pend=false;local();
+  }
+  let p=(await db.from('perfiles').select('nombre').maybeSingle()).data;
+  if(!p){p={nombre:(user.user_metadata.nombre||'Sin nombre').slice(0,20)};await db.from('perfiles').upsert({id:uid,nombre:p.nombre})}
+  $('nm').value=p.nombre;ver(true);draw();await sync();await cargarLigas();
+}
+const salir=async()=>{try{localStorage.removeItem('su_'+uid)}catch(e){}await db.auth.signOut();location.reload()};
+
+async function acceso(alta){
+  if(!$('auth').reportValidity())return;
+  const email=$('em').value.trim(),password=$('pw').value;
+  if(alta&&(!$('nn').value.trim()||!$('ok').checked))return aviso('Pon tu nombre y marca la casilla para crear la cuenta.');
+  aviso('Un momento…');
+  const {data,error}=alta?await db.auth.signUp({email,password,options:{data:{nombre:$('nn').value.trim()}}}):await db.auth.signInWithPassword({email,password});
+  if(error)return aviso(alta?'No se pudo crear la cuenta: '+error.message:'Correo o contraseña incorrectos, o no hay conexión.');
+  if(!data.session)return aviso('Falta desactivar "Confirm email" en Supabase.');
+  aviso('');$('pw').value='';await entrar(data.user);
+}
+$('auth').onsubmit=e=>{e.preventDefault();acceso(false)};
+$('up').onclick=()=>acceso(true);
+$('ls').onchange=clasif;
+$('rf').onclick=async()=>{aviso('');await sync();await clasif()};
+$('fc').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.rpc('crear_liga',{p_nombre:$('lc').value.trim()});if(error)return aviso('No se pudo crear la liga.');$('fc').reset();aviso('Liga creada. Comparte el código '+data);await cargarLigas(data)};
+$('fj').onsubmit=async e=>{e.preventDefault();const c=$('jc').value.trim().toUpperCase();const {error}=await db.rpc('unirse_liga',{p_codigo:c});if(error)return aviso('Ese código no es válido.');$('fj').reset();aviso('Ya estás dentro.');await cargarLigas(c)};
+$('lv').onclick=async()=>{if(!confirm('¿Salir de esta liga?'))return;const {error}=await db.from('miembros').delete().eq('liga_id',$('ls').value).eq('user_id',uid);if(error)return aviso('No se pudo salir.');await cargarLigas()};
+$('fn').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('perfiles').upsert({id:uid,nombre:$('nm').value.trim()});aviso(error?'No se pudo cambiar.':'Nombre guardado.');clasif()};
+$('out').onclick=async()=>{await sync();if(pend&&!confirm('Hay cambios sin subir y se perderán. ¿Cerrar sesión?'))return;salir()};
+$('del').onclick=async()=>{if(!confirm('Se borrarán tu cuenta y todos tus datos. No se puede deshacer. ¿Seguro?'))return;const {error}=await db.rpc('borrar_mi_cuenta');if(error)return aviso('No se pudo borrar la cuenta.');salir()};
+
+db.auth.getSession().then(({data})=>data.session?entrar(data.session.user):ver(false));
+</script>
+</body>
+</html>
